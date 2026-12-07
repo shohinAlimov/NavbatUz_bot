@@ -1,5 +1,6 @@
 from aiogram import Router, F
 from aiogram.filters import Command
+from aiogram.fsm.state import StatesGroup, State
 from aiogram.types import (
     Message,
     CallbackQuery,
@@ -8,56 +9,57 @@ from aiogram.types import (
     InlineKeyboardMarkup,
     InlineKeyboardButton,
 )
+from forms.user import Form
+from aiogram.fsm.context import FSMContext
 
 router = Router()
 
-def get_main_reply_keyboard():
-    keyboard = ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text="/about")],
-            [KeyboardButton(text="Goo"), KeyboardButton(text="Help")],
-        ],
-        resize_keyboard=True,
-    )
+@router.message(Command('start'))
+async def start(message: Message, state: FSMContext):
+    await message.answer("Let's start filling out your form!\nFirst, please enter your name:")
+    await state.set_state(Form.name)
 
-    return keyboard
+@router.message(Command("cancel"))
+async def cancel_form(message:Message, state:FSMContext):
+    await state.clear()
+    await message.answer("Form is cancelled!")
 
-def get_main_inline_keyboard():
-    keyboard = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="Open website", url="https://google.com")],
-            [InlineKeyboardButton(text="More", callback_data="info_more")],
-        ]
-    )
+@router.message(Form.name, F.text)
+async def process_name(message: Message, state: FSMContext):
+    await state.update_data(name=message.text)
 
-    return keyboard
+    await message.answer("Great!\nNow enter your age:")
+    await state.set_state(Form.age)
 
-@router.callback_query(lambda c: c.data == "info_more")
-async def process_more_info(callback:CallbackQuery):
-    await callback.message.answer("Here is the more information")
-    await callback.answer()
+@router.message(Form.age, F.text)
+async def process_age(message: Message, state: FSMContext):
+    text = message.text or ""
+    if not message.text.isdigit():
+        await message.answer("Age must be an integer")
+        return
 
-@router.message(Command("start"))
-@router.message(F.text.lower() == "goo")
-async def start_func(message:Message):
-    await message.answer(
-        "Hello! I am a *simple* bot\n\n_Write /help to see all commands_",
-    parse_mode="Markdown",
-    )
+    if int(text) < 1 or int(text) > 100:
+        await message.answer("Age must be between 1 and 100")
+        return
 
-@router.message(Command("help"))
-async def help_func(message:Message):
-    await message.answer(
-        "Commands:\n<b>/start</b> - start the bot\n/<i>help</i> - list of commands\n/about - about the bot",
-        parse_mode="HTML",
-        reply_markup=get_main_reply_keyboard(),
-    )
+    await state.update_data(age=int(text))
 
-@router.message(Command("about"))
-async def about_func(message:Message):
-    await message.answer(f"About this bot. Your name is: {message.from_user.first_name}",
-                         reply_markup=get_main_inline_keyboard())
+    await message.answer("Great!\nNow enter your email:")
+    await state.set_state(Form.email)
 
-@router.message()
-async def text_func(message:Message):
-    await message.answer("Some text")
+@router.message(Form.email, F.text)
+async def process_email(message: Message, state: FSMContext):
+    email_text = message.text or ""
+    if "@" not in email_text or "." not in email_text:
+        await message.answer("Incorrect email")
+        return
+
+    await state.update_data(email=email_text)
+
+    data = await state.get_data()
+    name = data["name"]
+    age = data["age"]
+    email= data["email"]
+
+    await message.answer(f"Your form is ready!\nName: {name}\nAge: {age}\nEmail: {email}")
+    await state.clear()
