@@ -4,3 +4,4 @@ class Commands(str, Enum):
     START = "start"
     CANCEL = "cancel"
     FILE = "file"
+    PRODUCT = "product"
