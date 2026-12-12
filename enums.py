@@ -7,3 +7,6 @@ class Commands(str, Enum):
     PRODUCT = "product"
     REG = "reg"
     USERS = "users"
+    SUBSCRIBE = "subscribe"
+    UNSUBSCRIBE = "unsubscribe"
+    SUBSCRIBERS = "subscribers"

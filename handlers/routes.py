@@ -1,79 +1,65 @@
+import asyncio
+
 from aiogram import Router,F
 from aiogram.filters import Command
 from aiogram.types import Message
 from enums import Commands
-import aiosqlite
-
-# -----
-# Functions for working with database SQLite
-
-# SQLite will save all data in one file
-DB_NAME = "db.sql"
-
-# init the database
-async def init_db():
-    async with aiosqlite.connect(DB_NAME) as db:
-        await db.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY, 
-            full_name TEXT,
-            age INTEGER
-        )
-        """)
-
-        await db.commit() # commit it to the db, or save changes
-
-async def add_user(full_name, age):
-    async with aiosqlite.connect(DB_NAME) as db:
-        await db.execute("INSERT INTO users (full_name, age) VALUES(?,?)", (full_name, age))
-        await db.commit()
-
-async def get_users():
-    async with aiosqlite.connect(DB_NAME) as db:
-        cursor = await db.execute("SELECT full_name, age FROM users")
-        result = await cursor.fetchall() # fetch all info from users/db
-        return result
-
-# PRIMARY KEY - automated filling
-# -----
-
+from aiogram import Bot
 router = Router()
+
+# in set can not be copies.
+subscribers = set()
+
+async def notifier(bot: Bot):
+    while True:
+        if subscribers:
+            for user_id in list(subscribers):
+                try:
+                    await bot.send_message(user_id, "Ваше стандартное сообщение!")
+                except Exception:
+                    pass
+        await asyncio.sleep(10)
 
 @router.message(Command(Commands.START))
 async def process_start(message: Message):
-    await init_db()
-    await message.answer("Hello!\nWrite the command: /reg AGE")
+    await message.answer(
+        "Привет!\n"
+        "Я могу помочь с рассылкой!\n\n"
+        "Команды:\n"
+        "/subscribe - подписаться на уведомления\n"
+        "/unsubscribe - отписка\n"
+        "/subscribers - список подписчиков"
+    )
 
-
-@router.message(Command(Commands.REG))
-async def process_start(message: Message):
-    text = message.text or ""
-    text = text.strip().split()
-
-    if len(text)!= 2 or not text[1].isdigit():
-        await message.answer("Enter correct command!")
+@router.message(Command(Commands.SUBSCRIBE))
+async def process_subscribe(message: Message):
+    if not message.from_user:
         return
 
-    user = message.from_user
+    user_id = message.from_user.id
+    subscribers.add(user_id)
 
-    if user is None:
+    await message.answer("Вы подписались!")
+
+@router.message(Command(Commands.UNSUBSCRIBE))
+async def process_unsubscribe(message: Message):
+    if not message.from_user:
         return
 
-    await add_user(full_name=user.full_name, age=int(text[1]))
+    user_id = message.from_user.id
+    subscribers.discard(user_id)
 
-    await message.answer("DONE!")
+    await message.answer("Вы отписались от подписки!")
 
-@router.message(Command(Commands.USERS))
-async def process_get_users(message: Message):
-    users = await get_users()
 
-    if not users:
-        await message.answer("No users in database!")
+@router.message(Command(Commands.SUBSCRIBERS))
+async def process_subscribers(message: Message):
+    if not subscribers:
+        await message.answer("Пока никого нет!")
         return
 
-    text = "Users in database:\n\n"
-    for full_name, age in users:
-        text += f"{full_name} - <code>{age}</code>\n"
+    text = "Подписчики:\n"
+    for uid in subscribers:
+        text += f"{uid}\n"
 
-    await message.answer(text, parse_mode="HTML")
-
+    await message.answer(f"{text}")
