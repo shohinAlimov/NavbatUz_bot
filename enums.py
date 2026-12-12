@@ -5,3 +5,5 @@ class Commands(str, Enum):
     CANCEL = "cancel"
     FILE = "file"
     PRODUCT = "product"
+    REG = "reg"
+    USERS = "users"
