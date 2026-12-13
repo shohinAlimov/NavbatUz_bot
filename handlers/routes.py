@@ -63,3 +63,5 @@ async def process_subscribers(message: Message):
         text += f"{uid}\n"
 
     await message.answer(f"{text}")
+
+#pip freeze > requirements.txt
