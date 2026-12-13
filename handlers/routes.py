@@ -23,45 +23,41 @@ async def notifier(bot: Bot):
 @router.message(Command(Commands.START))
 async def process_start(message: Message):
     await message.answer(
-        "Привет!\n"
-        "Я могу помочь с рассылкой!\n\n"
-        "Команды:\n"
-        "/subscribe - подписаться на уведомления\n"
-        "/unsubscribe - отписка\n"
-        "/subscribers - список подписчиков"
+        "Hello!\n"
+        "Bot is on technical break..."
     )
-
-@router.message(Command(Commands.SUBSCRIBE))
-async def process_subscribe(message: Message):
-    if not message.from_user:
-        return
-
-    user_id = message.from_user.id
-    subscribers.add(user_id)
-
-    await message.answer("Вы подписались!")
-
-@router.message(Command(Commands.UNSUBSCRIBE))
-async def process_unsubscribe(message: Message):
-    if not message.from_user:
-        return
-
-    user_id = message.from_user.id
-    subscribers.discard(user_id)
-
-    await message.answer("Вы отписались от подписки!")
-
-
-@router.message(Command(Commands.SUBSCRIBERS))
-async def process_subscribers(message: Message):
-    if not subscribers:
-        await message.answer("Пока никого нет!")
-        return
-
-    text = "Подписчики:\n"
-    for uid in subscribers:
-        text += f"{uid}\n"
-
-    await message.answer(f"{text}")
+#
+# @router.message(Command(Commands.SUBSCRIBE))
+# async def process_subscribe(message: Message):
+#     if not message.from_user:
+#         return
+#
+#     user_id = message.from_user.id
+#     subscribers.add(user_id)
+#
+#     await message.answer("Вы подписались!")
+#
+# @router.message(Command(Commands.UNSUBSCRIBE))
+# async def process_unsubscribe(message: Message):
+#     if not message.from_user:
+#         return
+#
+#     user_id = message.from_user.id
+#     subscribers.discard(user_id)
+#
+#     await message.answer("Вы отписались от подписки!")
+#
+#
+# @router.message(Command(Commands.SUBSCRIBERS))
+# async def process_subscribers(message: Message):
+#     if not subscribers:
+#         await message.answer("Пока никого нет!")
+#         return
+#
+#     text = "Подписчики:\n"
+#     for uid in subscribers:
+#         text += f"{uid}\n"
+#
+#     await message.answer(f"{text}")
 
 #pip freeze > requirements.txt
