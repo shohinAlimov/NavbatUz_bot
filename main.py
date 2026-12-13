@@ -14,8 +14,7 @@ dp = Dispatcher()
 dp.include_router(router)
 
 async def main():
-    asyncio.create_task(notifier(bot))
-
+    # asyncio.create_task(notifier(bot))
     print("Starting bot...")
     await dp.start_polling(bot)
 
